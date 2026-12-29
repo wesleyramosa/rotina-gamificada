@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hashPin } from "@/lib/pin";
 import { aplicarLancamento } from "@/lib/mesada";
-import { mesAtual } from "@/lib/datas";
+import { mesAtual, hojeISO } from "@/lib/datas";
 
 function gerarCodigo(): string {
   const letras = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -225,4 +225,80 @@ async function creditarPontos(
     tipo: "credito",
     valor,
   });
+}
+
+// =====================================================================
+// Recado diário
+// =====================================================================
+export async function salvarRecado(formData: FormData) {
+  const { supabase, familiaId } = await familiaDoUsuario();
+  if (!familiaId) redirect("/pais");
+  const texto = String(formData.get("texto") || "").trim();
+  if (!texto) return;
+  const hoje = hojeISO();
+  // um recado por família por dia
+  const { data: existente } = await supabase
+    .from("recado")
+    .select("id")
+    .eq("familia_id", familiaId)
+    .eq("data", hoje)
+    .is("filho_id", null)
+    .maybeSingle();
+  if (existente) {
+    await supabase.from("recado").update({ texto }).eq("id", existente.id);
+  } else {
+    await supabase.from("recado").insert({ familia_id: familiaId, texto, data: hoje });
+  }
+  revalidatePath("/pais");
+}
+
+// =====================================================================
+// Baú de Combinados (bônus + resgates)
+// =====================================================================
+export async function criarBonus(formData: FormData) {
+  const { supabase, familiaId } = await familiaDoUsuario();
+  if (!familiaId) redirect("/pais");
+  const nome = String(formData.get("nome") || "").trim();
+  const custo = Number(formData.get("custo") || 0);
+  if (!nome || custo <= 0) throw new Error("Informe nome e custo em pontos.");
+  await supabase.from("bonus").insert({ familia_id: familiaId, nome, custo_pontos: custo });
+  revalidatePath("/pais/bau");
+}
+
+export async function confirmarResgate(formData: FormData) {
+  const resgateId = String(formData.get("resgate_id"));
+  const { supabase } = await familiaDoUsuario();
+
+  const { data: r, error } = await supabase
+    .from("resgate")
+    .select("id, status, filho_id, custo")
+    .eq("id", resgateId)
+    .single();
+  if (error) throw new Error(error.message);
+  if (r.status !== "solicitado") return;
+
+  const { data: saldo } = await supabase
+    .from("ponto_saldo")
+    .select("saldo_atual")
+    .eq("filho_id", r.filho_id)
+    .maybeSingle();
+  const atual = saldo?.saldo_atual ?? 0;
+  if (atual < r.custo) throw new Error("Pontos insuficientes para este resgate.");
+
+  await supabase.from("ponto_saldo").upsert({ filho_id: r.filho_id, saldo_atual: atual - r.custo });
+  await supabase.from("lancamento_ponto").insert({
+    filho_id: r.filho_id,
+    resgate_id: r.id,
+    tipo: "debito",
+    valor: r.custo,
+  });
+  await supabase.from("resgate").update({ status: "confirmado" }).eq("id", resgateId);
+  revalidatePath("/pais/bau");
+}
+
+export async function recusarResgate(formData: FormData) {
+  const resgateId = String(formData.get("resgate_id"));
+  const { supabase } = await familiaDoUsuario();
+  await supabase.from("resgate").update({ status: "recusado" }).eq("id", resgateId);
+  revalidatePath("/pais/bau");
 }

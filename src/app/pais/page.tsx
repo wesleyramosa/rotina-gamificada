@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { sair } from "./actions";
+import { sair, salvarRecado } from "./actions";
+import { hojeISO } from "@/lib/datas";
 import Onboarding from "./onboarding";
 import NovoFilho from "./novo-filho";
 
@@ -41,6 +42,14 @@ export default async function PainelPais() {
     .select("id", { count: "exact", head: true })
     .eq("status", "aguardando");
 
+  const { data: recado } = await supabase
+    .from("recado")
+    .select("texto")
+    .eq("familia_id", resp.familia_id)
+    .eq("data", hojeISO())
+    .is("filho_id", null)
+    .maybeSingle();
+
   return (
     <main className="flex flex-col gap-5 pt-4">
       <header className="flex items-center justify-between">
@@ -72,6 +81,26 @@ export default async function PainelPais() {
           <span className="text-sm text-slate">Cadastrar e ver</span>
         </Link>
       </div>
+
+      <Link href="/pais/bau" className="card flex items-center gap-3 py-3 hover:shadow-lg">
+        <span className="text-2xl">🎁</span>
+        <span className="flex-1">
+          <span className="block font-extrabold text-navy">Baú de Combinados</span>
+          <span className="text-sm text-slate">Bônus e resgates</span>
+        </span>
+        <span className="text-slate">›</span>
+      </Link>
+
+      <form action={salvarRecado} className="card flex flex-col gap-3">
+        <label className="label">✉️ Recado de hoje para os filhos</label>
+        <textarea
+          name="texto"
+          className="input min-h-[72px]"
+          placeholder="Capricho hoje, time! 💪"
+          defaultValue={recado?.texto ?? ""}
+        />
+        <button className="btn-ghost self-start">Salvar recado</button>
+      </form>
 
       <section>
         <h2 className="mb-2 font-extrabold text-navy">Filhos</h2>

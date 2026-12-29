@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCriancaSession } from "@/lib/crianca-session";
@@ -59,6 +60,13 @@ export default async function PainelCrianca() {
     .select("saldo_atual")
     .eq("filho_id", sessao.filho_id)
     .maybeSingle();
+  const { data: recado } = await admin
+    .from("recado")
+    .select("texto")
+    .eq("familia_id", sessao.familia_id)
+    .eq("data", hoje)
+    .is("filho_id", null)
+    .maybeSingle();
 
   const mesada = Number(ultimo?.saldo_resultante ?? filho?.base_mesada ?? 15);
   const lista = (ocorrencias ?? []).map((o: any) => ({
@@ -74,6 +82,13 @@ export default async function PainelCrianca() {
         <SairCrianca />
       </header>
 
+      {recado?.texto && (
+        <div className="card border-l-4 border-coral bg-coral-soft">
+          <p className="text-sm font-semibold text-slate">✉️ Recado de hoje</p>
+          <p className="font-semibold text-navy">{recado.texto}</p>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3">
         <div className="card bg-reward-soft">
           <p className="text-sm font-semibold text-slate">Mesada do mês</p>
@@ -84,6 +99,12 @@ export default async function PainelCrianca() {
           <p className="text-2xl font-extrabold text-success">{pontos?.saldo_atual ?? 0} ⭐</p>
         </div>
       </div>
+
+      <Link href="/crianca/bau" className="card flex items-center gap-3 py-3">
+        <span className="text-2xl">🎁</span>
+        <span className="flex-1 font-extrabold text-navy">Baú de Combinados</span>
+        <span className="text-slate">›</span>
+      </Link>
 
       <div>
         <div className="mb-1 flex items-center justify-between">
