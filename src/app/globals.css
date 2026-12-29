@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans: "Nunito", "Quicksand", ui-rounded, system-ui, sans-serif;
+}
+
+html,
+body {
+  background-color: #fbf6ed; /* cream */
+  color: #17324d; /* navy */
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 font-bold transition active:scale-[0.98] disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-coral text-white hover:bg-coral-dark;
+  }
+  .btn-success {
+    @apply btn bg-success text-white hover:brightness-95;
+  }
+  .btn-ghost {
+    @apply btn border-2 border-navy/15 bg-white text-navy hover:border-navy/30;
+  }
+  .card {
+    @apply rounded-2xl bg-white p-5 shadow-card;
+  }
+  .input {
+    @apply w-full rounded-xl border-2 border-navy/15 bg-white px-4 py-3 text-navy outline-none focus:border-coral;
+  }
+  .label {
+    @apply mb-1 block text-sm font-semibold text-slate;
+  }
+  .chip {
+    @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-bold;
+  }
+}
